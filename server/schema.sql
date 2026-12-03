@@ -215,7 +215,10 @@ end $$;
 -- Whose code is this? (the invite screen shows the name before adding)
 create or replace function bm_peek(p_code text) returns json
 language sql stable security definer set search_path = public as $$
-  select json_build_object('name', name) from bm_members where code = bm__norm(p_code) and char_length(bm__norm(p_code)) = 8
+  -- circle: accepting this invite also makes you friends with everyone in the inviter's circle (the app says so)
+  select json_build_object('name', m.name, 'circle',
+      m.joined_all and coalesce((select s.v = 'true'::jsonb from bm_settings s where s.k = 'auto_friends'), false))
+  from bm_members m where m.code = bm__norm(p_code) and char_length(bm__norm(p_code)) = 8
 $$;
 
 -- Add a friend by their code: friends both ways. A wrong code is an answer, not an error, so the try is counted
@@ -223,8 +226,12 @@ $$;
 create or replace function bm_add(p_id text, p_key text, p_code text) returns json
 language plpgsql volatile security definer set search_path = public as $$
 declare v text; v_name text; c text := bm__norm(p_code);
+  circle boolean := coalesce((select s.v = 'true'::jsonb from bm_settings s where s.k = 'auto_friends'), false);
 begin
   perform bm__me(p_id, p_key);
+  -- with the circle on, adds take turns (the same lock as bm__join): two people adding each other at the same moment
+  -- would otherwise wait on each other's friendship rows and one of them would fail
+  if circle then perform pg_advisory_xact_lock(hashtext('bm_join')); end if;
   if exists (select 1 from bm_members where id = p_id and fails >= 30 and fails_at > now() - interval '1 day') then
     raise exception 'bm:slow';
   end if;
@@ -244,7 +251,7 @@ begin
   end if;
   -- the circle (switch auto_friends): a friend of someone in it joins it. Each member joins once, so a friend removed
   -- later is not added back.
-  if coalesce((select s.v = 'true'::jsonb from bm_settings s where s.k = 'auto_friends'), false) then
+  if circle then
     if (select joined_all from bm_members where id = v) and not (select joined_all from bm_members where id = p_id) then
       perform bm__join(p_id);
     elsif (select joined_all from bm_members where id = p_id) and not (select joined_all from bm_members where id = v) then

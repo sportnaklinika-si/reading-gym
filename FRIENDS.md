@@ -15,7 +15,11 @@ forwards to the main address (old invite links keep their code).
   invite link or enters a code, either direction) joins it and becomes friends with everyone in it, once (`bm__join`; a
   friend removed later stays removed). Someone who only types a name on the bare address joins nothing and sees nobody, so
   strangers and bots who find the address see no one's books. Share an invite link (`#prijatelj=CODE`), not the bare address.
-  Once everyone has 100 friends, a newcomer gets no more (fine for a group of friends). Turn it off for newcomers:
+  The invite screen says first that accepting makes you friends with the whole circle and that all of it sees your name,
+  reading and books (`bm_peek` returns `circle`). With the switch on, adds take turns (one advisory lock), so two people
+  adding each other at the same moment can't block each other. The one-time script took in only members connected by
+  friendship (starting from the oldest member with a friend). At 100 friends the usual limit applies: an invite from someone
+  who already has 100 friends fails with the limit message (fine for a group of friends). Turn it off for newcomers:
   `update bm_settings set v = 'false' where k = 'auto_friends';` (friendships made stay).
 - **Leaderboard**: me and my friends. *Ta teden* ranks by this week's points (Monday to Sunday), *Skupaj* by all-time
   reading time. Each row has the friend's own reader drawing at their level, seven day slots, minutes this week, and "bere"

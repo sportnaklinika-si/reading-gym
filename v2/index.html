@@ -7,8 +7,13 @@
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bralni mentor</title>
 <script>
+// only real Chrome: an icon installed from Samsung Internet, Firefox, Brave … keeps its data in that browser, so sending
+// its owner to Chrome would show an app without their books. They keep going to the main address in their own browser.
+var ua = navigator.userAgent;
+var realChrome = /Android/i.test(ua) && /Chrome\//.test(ua) && !navigator.brave
+  && !/SamsungBrowser|Firefox|EdgA|OPR|MiuiBrowser|YaBrowser|UCBrowser|HuaweiBrowser|; wv\)/.test(ua);
 var oldIcon = (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches)
-  && /Android/i.test(navigator.userAgent) && !location.hash;
+  && realChrome && !location.hash;
 if (!oldIcon) location.replace('../' + location.hash);
 </script>
 <noscript><meta http-equiv="refresh" content="1; url=../"></noscript>
@@ -30,7 +35,7 @@ a{color:#4a6b47}.btn{display:block;text-align:center;background:#4a6b47;color:#f
     <li>Odpri novo ikono <b>Bralni mentor</b>: tam so vse tvoje knjige in branje.</li>
   </ol>
   <p class="muted">Nova ikona se odpre brez vrstice brskalnika, kot vsaka druga aplikacija. Te stare ikone (<b>Mentor 2</b>) ne odstranjuj: lahko ostane, kjer je, ali jo premakneš na drug zaslon.</p>
-  <p class="muted"><a href="../">Nadaljuj brez nove ikone</a></p>
+  <p class="muted">Če nova ikona ne pokaže tvojih knjig, uporabljaj to staro ikono: tvoji podatki so tukaj. <a href="../">Nadaljuj brez nove ikone</a></p>
 </div>
 <script>
 if (oldIcon) {

@@ -35,7 +35,7 @@ for (const t of ['bm_members', 'bm_friends', 'bm_messages', 'bm_bravo']) {
 for (const f of ['bm__me', 'bm__sees', 'bm__info', 'bm__newcode', 'bm__code']) await fails(rpc(f, {}), '.');
 
 // adding friends by code: both ways, with or without a space, twice is fine
-assert.deepEqual(await rpc('bm_peek', { p_code: B.code.slice(0, 4).toLowerCase() + ' ' + B.code.slice(4) }), { name: 'Ana' });
+assert.deepEqual(await rpc('bm_peek', { p_code: B.code.slice(0, 4).toLowerCase() + ' ' + B.code.slice(4) }), { name: 'Ana', circle: false });
 assert.equal(await rpc('bm_peek', { p_code: 'ZZZZZZZZ' }), null);
 assert.equal(await rpc('bm_peek', { p_code: B.code.slice(0, 6) }), null);
 r = await rpc('bm_add', { ...id(A), p_code: B.code });

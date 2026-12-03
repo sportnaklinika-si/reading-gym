@@ -16,17 +16,22 @@ const join = async m => { m.code = (await rpc('bm_register', { ...id(m), p_name:
 const add = (m, friend) => rpc('bm_add', { ...id(m), p_code: friend.code });
 
 if (process.argv[2] === 'before') {
-  // switch off (the default): nobody is friends without a code
-  const P = await join(who('Pia')), Q = await join(who('Quentin'));
-  assert.deepEqual(await names(P), ['Pia']);
-  writeFileSync(FILE, JSON.stringify({ P, Q }));
-  console.log('auto, before: nobody is friends yet');
-} else {
-  const { P, Q } = JSON.parse(readFileSync(FILE, 'utf8')); unlinkSync(FILE);
-  const all = [P, Q];
-  // the one-time script put the existing members in the circle, friends both ways
+  // switch off (the default): friends only by code, as before; Zala only typed a name
+  const Z = await join(who('Zala')), P = await join(who('Pia')), Q = await join(who('Quentin'));
+  await add(P, Q);
   assert.deepEqual(await names(P), ['Pia', 'Quentin']);
-  assert.deepEqual(await names(Q), ['Pia', 'Quentin']);
+  assert.equal((await rpc('bm_peek', { p_code: P.code })).circle, false);
+  writeFileSync(FILE, JSON.stringify({ P, Q, Z }));
+  console.log('auto, before: Pia and Quentin are friends, Zala alone');
+} else {
+  const { P, Q, Z } = JSON.parse(readFileSync(FILE, 'utf8')); unlinkSync(FILE);
+  const all = [P, Q, Z];
+  // the one-time script put the members connected by friendship in the circle; Zala (no friend) stays out
+  assert.deepEqual(await names(P), ['Pia', 'Quentin']);
+  assert.deepEqual(await names(Z), ['Zala']);
+  // the invite screen learns that accepting means the whole circle
+  assert.equal((await rpc('bm_peek', { p_code: P.code })).circle, true);
+  assert.equal((await rpc('bm_peek', { p_code: Z.code })).circle, false);
   // a stranger who only types a name on the bare address sees nobody, and nobody sees them
   const S = await join(who('Stranger')); all.push(S);
   assert.equal((await rpc('bm_sync', { ...id(S), p_stats: null })).friends, 0);
@@ -62,6 +67,13 @@ if (process.argv[2] === 'before') {
   await Promise.all([add(W1, P), add(W2, P)]);
   assert.ok((await names(W1)).includes('Walter'), 'simultaneous newcomers see each other');
   assert.deepEqual(await names(W2), ['Pia', 'Quentin', 'Rok V.', 'Vesna', 'Walter', 'Wanda']);
+  // a newcomer accepts Pia's invite while Quentin types the newcomer's code: both succeed (no deadlock), one circle
+  for (let i = 0; i < 5; i++) {
+    const X = await join(who('Xenia' + i)); all.push(X);
+    const [a, b] = await Promise.all([add(X, P), add(Q, X)]);
+    assert.equal(a.ok, true); assert.equal(b.ok, true);
+    assert.ok((await names(X)).includes('Vesna'), 'the newcomer is in the circle');
+  }
   // the switch and the helpers can't be read or called from outside
   for (const path of ['/bm_settings', '/rpc/bm__everyone', '/rpc/bm__join']) {
     const post = path.includes('rpc');

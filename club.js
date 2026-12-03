@@ -281,6 +281,8 @@ const Club = (() => {
   const nameField = (v) => `<label for="fr-name">Tvoje ime (vidijo ga prijatelji)<input type="text" id="fr-name" maxlength="24" autocomplete="nickname" enterkeyhint="done" value="${esc(ui.nameVal != null ? ui.nameVal : v || '')}"></label>`;
   const PRIVACY = 'Prijatelji vidijo tvoje ime, stopnjo, koliko bereš po dnevih in tvoje knjige: kaj bereš zdaj, prebrane knjige z ocenami in najljubše (knjige lahko skriješ).';
   const peekName = () => (ui.peek && ui.peek.name) || '';
+  // the inviter is in the circle (server switch auto_friends): accepting makes you friends with all of it, so say so first
+  const circleNote = () => ui.peek && ui.peek.circle ? '<p class="hint">Ko sprejmeš vabilo, postaneš prijatelj z vsemi v tem krogu bralnih prijateljev. Vsi vidijo tvoje ime, branje in knjige (knjige lahko skriješ).</p>' : '';
 
   function vOff() {
     return `<h1 class="title">Prijatelji</h1><p class="lede">Bralni prijatelji: tedenska lestvica, točke za vsak bralni dan in komentarji.</p>
@@ -294,7 +296,7 @@ const Club = (() => {
     const head = `<h1 class="title">Prijatelji</h1><p class="lede">Berite skupaj: tedenska lestvica, točke za vsak bralni dan in komentarji za pohvale.</p>`;
     if (inv) {
       const n = peekName();
-      return `${head}<section class="panel fr-invite">${KIDS3()}<h2>${n ? esc(n) + ' te vabi med bralne prijatelje' : 'Vabilo med bralne prijatelje'}</h2><p class="muted">koda <b class="code">${esc(fmtCode(inv))}</b></p>
+      return `${head}<section class="panel fr-invite">${KIDS3()}<h2>${n ? esc(n) + ' te vabi med bralne prijatelje' : 'Vabilo med bralne prijatelje'}</h2><p class="muted">koda <b class="code">${esc(fmtCode(inv))}</b></p>${circleNote()}
         ${ios ? '<p class="hint">Na iPhonu najprej dodaj Bralnega mentorja na začetni zaslon (Deli → Dodaj na začetni zaslon), ga odpri tam in vpiši to kodo. Brskalnik in aplikacija hranita ločene podatke.</p>' : ''}</section>
         ${form(`${nameField('')}<button class="btn primary" data-act="fr-start"${ui.busy ? ' disabled' : ''}>Sprejmi vabilo</button><button class="link" data-act="fr-noinvite">Ne, hvala</button>`)}
         <p class="hint">${PRIVACY}</p>`;
@@ -307,7 +309,7 @@ const Club = (() => {
 
   function vMain() {
     const t = today(), mon = RG.weekStart(t), R = RG.RULES[RULE], n = friendsN(), code = cache.info && cache.info.code;
-    const inv = ui.invite && code !== ui.invite ? `<section class="panel fr-invite">${KIDS3()}<h2>${peekName() ? esc(peekName()) + ' te vabi med prijatelje' : 'Vabilo med prijatelje'}</h2><p class="muted">koda <b class="code">${esc(fmtCode(ui.invite))}</b></p>
+    const inv = ui.invite && code !== ui.invite ? `<section class="panel fr-invite">${KIDS3()}<h2>${peekName() ? esc(peekName()) + ' te vabi med prijatelje' : 'Vabilo med prijatelje'}</h2><p class="muted">koda <b class="code">${esc(fmtCode(ui.invite))}</b></p>${circleNote()}
       ${ui.err ? `<p class="err">${esc(ui.err)}</p>` : ''}<div class="btns" style="width:100%"><button class="btn primary" data-act="fr-add" data-code="${esc(ui.invite)}"${ui.busy ? ' disabled' : ''}>Dodaj med prijatelje</button><button class="link" data-act="fr-noinvite">Ne, hvala</button></div></section>` : '';
     let board = '<p class="muted fr-wait">Nalagam lestvico …</p>';
     if (cache.board && cache.board.members) {
@@ -715,7 +717,7 @@ const Club = (() => {
     shelves[P] = RG.cleanShelf({ reading: [bk('Igra prestolov', 'George R. R. Martin')], read: [bk('Alamut', 'Vladimir Bartol', 9, 1, 1, 'Konec me je čisto presenetil!')], n: 1 });
     cache.feed[3].body = '{"t":"book","v":"Alamut","s":9,"f":1,"c":"Konec me je čisto presenetil!"}';
     if (/welcome/.test(hash)) { S.me = null; cache = EMPTY(); }
-    if (/invite/.test(hash)) { S.me = null; cache = EMPTY(); ui.invite = 'R4T8WN3K'; ui.peek = { name: 'Ana' }; }
+    if (/invite/.test(hash)) { S.me = null; cache = EMPTY(); ui.invite = 'R4T8WN3K'; ui.peek = { name: 'Ana', circle: true }; }
     if (/alone/.test(hash)) { cache.board.members = list.slice(0, 1); cache.info.friends = 0; cache.feed = cache.feed.filter(m => m.owner === J && m.who === J); }
     if (/all/.test(hash)) ui.mode = 'all';
   }
