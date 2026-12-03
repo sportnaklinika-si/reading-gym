@@ -1,8 +1,39 @@
 <!doctype html>
-<!-- The friends' version moved from v2/ to the main address. Old links (also invites, #prijatelj=…) go there with their code. -->
+<!-- The friends' version moved from v2/ to the main address. Old links (also invites, #prijatelj=…) go there with their code.
+     An old "Mentor 2" home-screen icon was installed from v2/, so its app window only covers v2/: forwarding would show the
+     main app inside Chrome's toolbar (Jan, 3. 12. 2026). Opened from that icon, this page explains how to get the new icon. -->
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bralni mentor</title>
-<script>location.replace('../' + location.hash);</script>
-<meta http-equiv="refresh" content="1; url=../">
-<style>body{font:16px/1.5 system-ui,sans-serif;background:#ECEBE4;color:#22231f;display:grid;place-content:center;min-height:90vh;text-align:center;padding:16px}a{color:#4a6b47}</style>
-</head><body><p>Bralni mentor s prijatelji je zdaj na glavnem naslovu.<br><a href="../">Odpri Bralnega mentorja</a></p></body></html>
+<script>
+var asApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
+if (!asApp) location.replace('../' + location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="1; url=../"></noscript>
+<style>
+body{font:17px/1.5 system-ui,sans-serif;background:#ECEBE4;color:#22231f;margin:0;padding:24px 16px;max-width:30rem;margin-inline:auto}
+h1{font-size:1.45rem;line-height:1.25;margin:.4rem 0 .6rem}p{margin:.5rem 0}ol{padding-left:1.3rem;margin:.8rem 0}li{margin:.45rem 0}
+a{color:#4a6b47}.btn{display:block;text-align:center;background:#4a6b47;color:#fff;text-decoration:none;font-weight:600;border-radius:12px;padding:14px 16px;margin:1.2rem 0 .4rem}
+.muted{color:#5c5e56;font-size:.95rem}#app{display:none}
+</style>
+</head><body>
+<p id="fwd">Bralni mentor s prijatelji je zdaj na glavnem naslovu.<br><a href="../">Odpri Bralnega mentorja</a></p>
+<div id="app">
+  <h1>Ta ikona je stara</h1>
+  <p>Bralni mentor ima novo ikono. Tvoje knjige, branje in prijatelji ostanejo, ker so shranjeni v telefonu pod istim naslovom.</p>
+  <a class="btn" id="go" href="https://sportnaklinika-si.github.io/reading-gym/" target="_blank" rel="noopener">Odpri v Chromu</a>
+  <ol>
+    <li>Tapni <b>Odpri v Chromu</b>.</li>
+    <li>V Chromu tapni <b>⋮</b> (zgoraj desno) in nato <b>Namesti aplikacijo</b>.</li>
+    <li>Odpri novo ikono <b>Bralni mentor</b> in preveri, da so tvoje knjige tam.</li>
+    <li>To staro ikono (<b>Mentor 2</b>) pridrži in jo odstrani.</li>
+  </ol>
+  <p class="muted">Nova ikona se odpre brez vrstice brskalnika, kot vsaka druga aplikacija.</p>
+</div>
+<script>
+if (asApp) {
+  document.getElementById('fwd').style.display = 'none'; document.getElementById('app').style.display = 'block';
+  // on Android, open the main address in Chrome itself (not in this icon's window), where it can be installed
+  if (/Android/i.test(navigator.userAgent)) document.getElementById('go').href = 'intent://sportnaklinika-si.github.io/reading-gym/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsportnaklinika-si.github.io%2Freading-gym%2F;end';
+}
+</script>
+</body></html>

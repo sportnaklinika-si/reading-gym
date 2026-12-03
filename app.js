@@ -393,9 +393,10 @@ const shelfItem = (b, t) => `<button class="shelf" data-act="open" data-id="${b.
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installCard() {
-  if (standalone() || DEMO || lsGet('rg-install-hide')) return '';
+  if (standalone() || DEMO || lsGet('rg-install-hide2')) return '';
   const how = isIOS ? 'V Safariju tapni gumb Deli (kvadrat s puščico) in nato <b>Dodaj na začetni zaslon</b>. Naredi to, preden začneš: na iPhonu brskalnik in aplikacija na začetnem zaslonu hranita ločene podatke.'
-    : installEvt ? 'Namesti ga in dobil bo svojo ikono, kot vsaka druga aplikacija.' : 'Odpri meni brskalnika (tri pikice) in tapni <b>Dodaj na začetni zaslon</b> ali <b>Namesti aplikacijo</b>.';
+    : (installEvt ? 'Namesti ga in dobil bo svojo ikono, ki se odpre brez vrstice brskalnika, kot vsaka druga aplikacija.' : 'Odpri meni brskalnika (tri pikice) in tapni <b>Namesti aplikacijo</b>.')
+      + ' Če že imaš ikono, ki se odpre z vrstico brskalnika, jo potem odstrani; knjige ostanejo.';
   return `<section class="panel install"><h2>Dodaj Bralnega mentorja na začetni zaslon</h2><p>${how}</p><div class="btns${installEvt ? ' two' : ''}">${installEvt ? '<button class="btn primary" data-act="install">Namesti</button>' : ''}<button class="btn ghost" data-act="install-hide">Skrij</button></div></section>`;
 }
 // The level reached last time the roster was open. A newer level glows on Today until the roster is opened.
@@ -728,7 +729,7 @@ document.addEventListener('click', e => {
     case 'import-yes': doImport(); break;
     case 'import-no': pendingImport = null; $('#imp').innerHTML = ''; break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } break;
-    case 'install-hide': lsSet('rg-install-hide', '1'); render(); break;
+    case 'install-hide': lsSet('rg-install-hide2', '1'); render(); break;
     case 'party-close': $('#party').hidden = true; break;
     default: if (el.dataset.act.startsWith('fr-')) Club.act(el);
   }
