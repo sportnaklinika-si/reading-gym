@@ -395,7 +395,7 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 function installCard() {
   if (standalone() || DEMO || lsGet('rg-install-hide2')) return '';
   const how = isIOS ? 'V Safariju tapni gumb Deli (kvadrat s puščico) in nato <b>Dodaj na začetni zaslon</b>. Naredi to, preden začneš: na iPhonu brskalnik in aplikacija na začetnem zaslonu hranita ločene podatke.'
-    : installEvt ? 'Namesti ga in dobil bo svojo ikono, ki se odpre brez vrstice brskalnika, kot vsaka druga aplikacija.' : 'Odpri meni brskalnika (tri pikice) in tapni <b>Namesti aplikacijo</b>.';
+    : installEvt ? 'Namesti ga in dobil bo svojo ikono, ki se odpre brez vrstice brskalnika, kot vsaka druga aplikacija.' : 'Odpri meni brskalnika (tri pikice) in tapni <b>Namesti aplikacijo</b>. Če vidiš <b>Dodaj na začetni zaslon</b>, izberi <b>Namesti</b>, ne bližnjice.';
   return `<section class="panel install"><h2>Dodaj Bralnega mentorja na začetni zaslon</h2><p>${how}</p><div class="btns${installEvt ? ' two' : ''}">${installEvt ? '<button class="btn primary" data-act="install">Namesti</button>' : ''}<button class="btn ghost" data-act="install-hide">Skrij</button></div></section>`;
 }
 // The level reached last time the roster was open. A newer level glows on Today until the roster is opened.

@@ -9,6 +9,14 @@ forwards to the main address (old invite links keep their code).
   characters (`K7M2 QX9P`). Sending the link (`…/reading-gym/#prijatelj=K7M2QX9P`) or typing the code makes the two of you friends,
   both ways. A friend can be removed any time; *Nova koda* makes a new code (the old link stops working, friends stay).
   Up to 100 friends; 30 wrong codes a day at most, so codes can't be guessed. No accounts or passwords.
+- **Everyone is friends: the circle** (Jan, 3. 12. 2026: "da smo vsi med sabo kolegi, ki smo gor ... da pošljem še komu"):
+  server switch `bm_settings.auto_friends` (on since 3. 12. via `server/once/2026-12-03-vsi-prijatelji.sql`). Everyone who was
+  on the app then is in the circle (`bm_members.joined_all`). Whoever becomes friends with someone in the circle (accepts an
+  invite link or enters a code, either direction) joins it and becomes friends with everyone in it, once (`bm__join`; a
+  friend removed later stays removed). Someone who only types a name on the bare address joins nothing and sees nobody, so
+  strangers and bots who find the address see no one's books. Share an invite link (`#prijatelj=CODE`), not the bare address.
+  Once everyone has 100 friends, a newcomer gets no more (fine for a group of friends). Turn it off for newcomers:
+  `update bm_settings set v = 'false' where k = 'auto_friends';` (friendships made stay).
 - **Leaderboard**: me and my friends. *Ta teden* ranks by this week's points (Monday to Sunday), *Skupaj* by all-time
   reading time. Each row has the friend's own reader drawing at their level, seven day slots, minutes this week, and "bere"
   while they read. Last week's winner gets a crown (among me and the friends I already had by that Sunday).
@@ -30,6 +38,11 @@ forwards to the main address (old invite links keep their code).
   read with scores and comments, favourites). One switch in the settings hides all books. *Izbriši moj profil pri prijateljih* in Napredek deletes it all.
 
 ## Data safety
+- **Rule B-001 (Jan, 3. 12. 2026): no reading data may ever be lost** ("losing ALL users instantly, which is equal to death").
+  Full text: `Desktop\Claude seje\ZVER\PROJEKTI\bralni-mentor\STANDARDI.md`. In short: never tell anyone (Jan included) to
+  remove an icon, uninstall, or clear data; before any server change a pg_dump on the server **and** a checksum-matched copy
+  in `C:\Users\Hp\Documents\Bralni mentor varnostne kopije\`; schema changes only add; test on the local stack, and for a
+  change that touches live data, also on a private local restore of that dump (compare every table before and after).
 - **Same data as the first version.** Both versions were on the same web address, so they always read and wrote the same
   storage ('state'); the switch moved no data.
 - **No copy overwrites another.** The app reads the stored data again whenever it comes back on screen and, before
@@ -73,8 +86,12 @@ A Supabase project would work as well (its API address + `/rest/v1` and public k
   to prove the schema closes the tables itself); then
   `docker run --rm --network bm-test -v "<repo>:/app" -w /app node:24-alpine node test/server/api.test.mjs` runs every function
   (registering, codes, friends both ways, who sees which posts and comments, bravo, deleting, the guessing limit, the
-  posting limit, the bookshelf and who may open it, backup, deleting a profile). On the real server it runs there against the API directly (`docker run --network host -e
-  BM_URL=http://127.0.0.1:3000 ...`): through nginx it trips the rate limit (10 calls a second per address, burst 40).
+  posting limit, the bookshelf and who may open it, backup, deleting a profile). It passes with the circle switch off and
+  on. Since 3. 12. it runs only locally, not against the real server (its test members would appear on real boards while
+  it runs). Through nginx it would trip the rate limit (10 calls a second per address, burst 40).
+- `test/server/auto.sh` (after up.sh): the circle. Members join with the switch off, the one-time script runs as on the
+  server, then: a stranger sees nobody, an invite brings a newcomer in (both directions), two strangers stay a pair, a
+  removed friend stays removed, two newcomers at the same moment become friends, the switch and helpers are closed.
 - The self-host package was tested the same way: `install.sh` in a fresh folder, the API test against it, a second
   `install.sh` run, the nightly dump and a restore from it; `cert.sh`'s lego call against Pebble (Let's Encrypt's test
   server: an IP certificate, and a second run that skips renewal); nginx 1.24 accepts the site file.
@@ -86,4 +103,7 @@ A Supabase project would work as well (its API address + `/rest/v1` and public k
 
 ## v2/
 `v2/index.html` forwards old links (with their `#prijatelj=` code) to the main address, and `v2/sw.js` replaces the old
-worker of `v2/` on phones that had it, clears its cache and removes itself.
+worker of `v2/` on phones that had it, clears its cache and removes itself. Since 3. 12.: opened as an app window on
+Android without a link code (the old "Mentor 2" icon, whose window covers only v2/, so forwarding showed Chrome's toolbar),
+it shows how to install the new icon instead (button opens the main address in Chrome); it never says to remove the old
+icon (B-001). On iPhone it always forwards.

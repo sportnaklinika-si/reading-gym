@@ -1,12 +1,15 @@
 <!doctype html>
 <!-- The friends' version moved from v2/ to the main address. Old links (also invites, #prijatelj=…) go there with their code.
-     An old "Mentor 2" home-screen icon was installed from v2/, so its app window only covers v2/: forwarding would show the
-     main app inside Chrome's toolbar (Jan, 3. 12. 2026). Opened from that icon, this page explains how to get the new icon. -->
+     An old "Mentor 2" home-screen icon on Android was installed from v2/, so its app window only covers v2/: forwarding would
+     show the main app inside Chrome's toolbar (Jan, 3. 12. 2026). Opened that way (an app window on Android, no link code),
+     this page explains how to get the new icon. Everything else forwards as before; on iPhone it always forwards, because
+     there each home-screen icon keeps its own data. No step ever asks to remove an icon (rule B-001: no data may be lost). -->
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bralni mentor</title>
 <script>
-var asApp = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
-if (!asApp) location.replace('../' + location.hash);
+var oldIcon = (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches)
+  && /Android/i.test(navigator.userAgent) && !location.hash;
+if (!oldIcon) location.replace('../' + location.hash);
 </script>
 <noscript><meta http-equiv="refresh" content="1; url=../"></noscript>
 <style>
@@ -20,19 +23,20 @@ a{color:#4a6b47}.btn{display:block;text-align:center;background:#4a6b47;color:#f
 <div id="app">
   <h1>Ta ikona je stara</h1>
   <p>Bralni mentor ima novo ikono. Tvoje knjige, branje in prijatelji ostanejo, ker so shranjeni v telefonu pod istim naslovom.</p>
-  <a class="btn" id="go" href="https://sportnaklinika-si.github.io/reading-gym/" target="_blank" rel="noopener">Odpri v Chromu</a>
+  <a class="btn" id="go" href="../">Odpri v Chromu</a>
   <ol>
     <li>Tapni <b>Odpri v Chromu</b>.</li>
-    <li>V Chromu tapni <b>⋮</b> (zgoraj desno) in nato <b>Namesti aplikacijo</b>.</li>
+    <li>V Chromu tapni <b>⋮</b> (zgoraj desno) in nato <b>Namesti aplikacijo</b>. Če vidiš <b>Dodaj na začetni zaslon</b>, izberi <b>Namesti</b>, ne bližnjice.</li>
     <li>Odpri novo ikono <b>Bralni mentor</b>: tam so vse tvoje knjige in branje.</li>
   </ol>
   <p class="muted">Nova ikona se odpre brez vrstice brskalnika, kot vsaka druga aplikacija. Te stare ikone (<b>Mentor 2</b>) ne odstranjuj: lahko ostane, kjer je, ali jo premakneš na drug zaslon.</p>
+  <p class="muted"><a href="../">Nadaljuj brez nove ikone</a></p>
 </div>
 <script>
-if (asApp) {
+if (oldIcon) {
   document.getElementById('fwd').style.display = 'none'; document.getElementById('app').style.display = 'block';
-  // on Android, open the main address in Chrome itself (not in this icon's window), where it can be installed
-  if (/Android/i.test(navigator.userAgent)) document.getElementById('go').href = 'intent://sportnaklinika-si.github.io/reading-gym/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsportnaklinika-si.github.io%2Freading-gym%2F;end';
+  // open the main address in Chrome itself (not in this icon's window), where it can be installed
+  document.getElementById('go').href = 'intent://sportnaklinika-si.github.io/reading-gym/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fsportnaklinika-si.github.io%2Freading-gym%2F;end';
 }
 </script>
 </body></html>

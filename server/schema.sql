@@ -49,10 +49,13 @@ create table if not exists bm_bravo (
   primary key (message_id, member_id)
 );
 -- server switches, changed only with psql on the server. auto_friends (Jan, 3. 12. 2026: "da smo vsi med sabo kolegi"):
--- while it is true, everyone who joins becomes friends with everyone already there. Off by default; turning it on and
--- making the existing members friends is server/once/2026-12-03-vsi-prijatelji.sql. Running this file again keeps the value.
+-- while it is true, the members form one circle (joined_all): whoever becomes friends with someone in the circle, by an
+-- invite link or a code, joins it and becomes friends with everyone in it. Someone who only types a name on the bare
+-- address joins nothing and sees nobody. Off by default; turning it on and putting the existing members in the circle is
+-- server/once/2026-12-03-vsi-prijatelji.sql. Running this file again keeps the value.
 create table if not exists bm_settings (k text primary key, v jsonb not null);
 insert into bm_settings (k, v) values ('auto_friends', 'false') on conflict (k) do nothing;
+alter table bm_members add column if not exists joined_all boolean not null default false;
 
 alter table bm_members enable row level security;
 alter table bm_friends enable row level security;
@@ -131,13 +134,13 @@ language sql stable security definer set search_path = public as $$
   from bm_members m where m.id = p_member
 $$;
 
--- the member becomes friends (both ways) with every other member, within the limit of 100 friends on both sides;
--- the most recently active come first if the limit is reached
+-- the member becomes friends (both ways) with everyone in the circle, within the limit of 100 friends on both sides
+-- (the most recently active first; once everyone has 100 friends, a newcomer gets no more)
 create or replace function bm__everyone(p_member text) returns void
 language sql volatile security definer set search_path = public as $$
   with others as (
     select m.id from bm_members m
-    where m.id <> p_member
+    where m.joined_all and m.id <> p_member
       and not exists (select 1 from bm_friends f where f.a = p_member and f.b = m.id)
       and (select count(*) from bm_friends f where f.a = m.id) < 100
     order by m.seen_at desc
@@ -147,26 +150,32 @@ language sql volatile security definer set search_path = public as $$
   on conflict do nothing
 $$;
 
+-- the member joins the circle, once. The lock makes two people joining at the same moment wait for each other, so the
+-- second one sees the first and they become friends too.
+create or replace function bm__join(p_member text) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('bm_join'));
+  if (select joined_all from bm_members where id = p_member) then return; end if;
+  perform bm__everyone(p_member);
+  update bm_members set joined_all = true where id = p_member;
+end $$;
+
 -- ---------- the API
 
 -- New phone, or a new name for the same phone.
 create or replace function bm_register(p_id text, p_key text, p_name text) returns json
 language plpgsql volatile security definer set search_path = public as $$
-declare n text := bm__name(p_name, 24); fresh boolean;
+declare n text := bm__name(p_name, 24);
 begin
   if coalesce(p_id, '') !~ '^[a-z0-9]{16}$' or char_length(coalesce(p_key, '')) < 24 or char_length(p_key) > 100 then
     raise exception 'bm:bad';
   end if;
   insert into bm_members (id, key_hash, name) values (p_id, sha256(convert_to(p_key, 'UTF8')), n)
     on conflict (id) do nothing;
-  fresh := found;
   perform bm__me(p_id, p_key);   -- the id was taken with another key
   update bm_members set name = n, seen_at = now() where id = p_id;
   if (select code from bm_members where id = p_id) is null then perform bm__newcode(p_id); end if;
-  -- only on joining, so a friend someone removed later is not added back when they change their name
-  if fresh and coalesce((select v = 'true'::jsonb from bm_settings where k = 'auto_friends'), false) then
-    perform bm__everyone(p_id);
-  end if;
   return bm__info(p_id);
 end $$;
 
@@ -232,6 +241,15 @@ begin
       raise exception 'bm:limit';
     end if;
     insert into bm_friends (a, b) values (p_id, v), (v, p_id) on conflict do nothing;
+  end if;
+  -- the circle (switch auto_friends): a friend of someone in it joins it. Each member joins once, so a friend removed
+  -- later is not added back.
+  if coalesce((select s.v = 'true'::jsonb from bm_settings s where s.k = 'auto_friends'), false) then
+    if (select joined_all from bm_members where id = v) and not (select joined_all from bm_members where id = p_id) then
+      perform bm__join(p_id);
+    elsif (select joined_all from bm_members where id = p_id) and not (select joined_all from bm_members where id = v) then
+      perform bm__join(v);
+    end if;
   end if;
   return json_build_object('ok', true, 'friend', json_build_object('id', v, 'name', v_name), 'me', bm__info(p_id));
 end $$;
@@ -368,12 +386,12 @@ create or replace function bm_ping() returns text language sql stable as $$ sele
 
 -- Who may call what: the helpers are closed, the API is open to the API's public role.
 revoke execute on function bm__me(text, text), bm__sees(text, text), bm__code(), bm__norm(text), bm__name(text, int),
-  bm__newcode(text), bm__info(text), bm__everyone(text) from public;
+  bm__newcode(text), bm__info(text), bm__everyone(text), bm__join(text) from public;
 do $$ declare r text; begin
   foreach r in array array['anon', 'authenticated'] loop
     if exists (select 1 from pg_roles where rolname = r) then
       execute format('revoke execute on function bm__me(text, text), bm__sees(text, text), bm__code(), bm__norm(text),
-        bm__name(text, int), bm__newcode(text), bm__info(text), bm__everyone(text) from %I', r);
+        bm__name(text, int), bm__newcode(text), bm__info(text), bm__everyone(text), bm__join(text) from %I', r);
       execute format('grant execute on function bm_register(text, text, text), bm_sync(text, text, jsonb), bm_peek(text),
         bm_add(text, text, text), bm_unfriend(text, text, text), bm_newcode(text, text), bm_board(text, text),
         bm_feed(text, text, bigint), bm_post(text, text, text, bigint), bm_event(text, text, jsonb),
